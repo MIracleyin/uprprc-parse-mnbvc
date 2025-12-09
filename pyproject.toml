@@ -1,0 +1,39 @@
+[project]
+name = "uprprc-parse-mnbvc"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "datatrove>=0.6.0",
+    "docling",
+    "docling-core",
+    "docling-ibm-models",
+    "loguru>=0.7.3",
+    "pymupdf>=1.26.6",
+    "openvino>=2025.3.0",
+]
+
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = [
+    "blocks",
+    "blocks.*",
+    "docling_code.custom_code",
+    "docling_code.custom_code.*",
+]
+
+[tool.uv.sources]
+docling = { workspace = true }
+docling-core = { workspace = true }
+docling-ibm-models = { workspace = true }
+
+[tool.uv.workspace]
+members = [
+    "docling_code/docling",
+    "docling_code/docling-core",
+    "docling_code/docling-ibm-models",
+]

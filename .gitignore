@@ -1,0 +1,11 @@
+specs/
+UPRPRC-UN-pdf/
+models/
+outputs/
+.venv/
+data/
+*.log
+.DS_Store
+**/*__pycache__/**
+uprprc_parse_mnbvc.egg-info/
+uv.lock
