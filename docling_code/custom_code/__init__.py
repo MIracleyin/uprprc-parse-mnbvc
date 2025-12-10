@@ -4,3 +4,4 @@ from .text_doc_serializer import TextDocSerializer
 
 __all__ = ["TextDocSerializer"]
 
+
