@@ -10,9 +10,12 @@
 2) 运行最小解析示例  
 `uv run python scripts/run_docling_demo.py <pdf_or_dir> -o outputs/docling_demo`
 
+- 也可传入 `.txt` 列表文件（逐行一个 PDF 路径，可含目录或相对路径），例如：  
+  `uv run python scripts/run_docling_demo.py pdf_list.txt -o outputs/list_run`
+
 常用参数：`--limit N` 限制样本数，`--timeout 600` 单文档超时秒数，`--keep-doc-dict` 保留完整 Docling 文档字典（体积大，默认丢弃）。
 
-输出：每个 PDF 生成 `<name>.txt` 与 `<name>.meta.json`。文本已过段落合并、列表修正、页码移除；元数据包含页数、偏移、日志与转换状态。
+输出：每个 PDF 生成 `<name>.txt` 与 `<name>.meta.json`。文本已过段落合并、列表修正、页码移除；元数据包含页数、偏移、日志、转换状态与结构化 `json_context`（按 `doc_type.ContentBlock` 定义）。
 
 
 ## 可选：启用 pymupdf_layout

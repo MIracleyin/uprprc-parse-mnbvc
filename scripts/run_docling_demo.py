@@ -21,16 +21,75 @@ from blocks.extractors.docling import DoclingExtractor, DoclingPostProcessingOpt
 
 
 def collect_pdfs(raw_paths: list[str]) -> list[Path]:
-    """Expand provided paths into a sorted list of PDF files."""
+    """Expand provided paths into a sorted list of PDF files.
+
+    Supports directories, individual PDF files, and newline-delimited *.txt
+    files containing one path per line (relative paths are resolved against
+    the text file's parent directory).
+    """
+
     pdfs: list[Path] = []
-    for raw in raw_paths:
-        path = Path(raw).expanduser().resolve()
-        if path.is_dir():
-            pdfs.extend(sorted(path.rglob("*.pdf")))
-        elif path.is_file() and path.suffix.lower() == ".pdf":
+    seen: set[Path] = set()
+
+    def add_pdf(path: Path) -> None:
+        if path not in seen:
             pdfs.append(path)
+            seen.add(path)
+
+    def resolve_candidate(raw: str, base_dir: Path | None) -> Path:
+        raw_path = Path(raw.strip()).expanduser()
+        candidates: list[Path] = []
+        if raw_path.is_absolute():
+            candidates.append(raw_path)
         else:
-            logger.warning("Skipping non-PDF path: {}", path)
+            if base_dir is not None:
+                candidates.append((base_dir / raw_path).expanduser())
+            candidates.append(raw_path)
+
+        for candidate in candidates:
+            try:
+                resolved = candidate.resolve(strict=False)
+            except FileNotFoundError:
+                resolved = candidate.absolute()
+            if resolved.exists():
+                return resolved
+
+        try:
+            return candidates[0].resolve(strict=False)
+        except (FileNotFoundError, IndexError):
+            return raw_path
+
+    def handle_entry(path: Path) -> None:
+        if path.is_dir():
+            for pdf in sorted(path.rglob("*.pdf")):
+                add_pdf(pdf)
+            return
+
+        if path.is_file():
+            suffix = path.suffix.lower()
+            if suffix == ".pdf":
+                add_pdf(path)
+                return
+            if suffix == ".txt":
+                try:
+                    lines = path.read_text(encoding="utf-8").splitlines()
+                except OSError as exc:
+                    logger.warning("Failed to read list file {}: {}", path, exc)
+                    return
+                for line in lines:
+                    stripped = line.strip()
+                    if not stripped or stripped.startswith("#"):
+                        continue
+                    candidate = resolve_candidate(stripped, path.parent)
+                    handle_entry(candidate)
+                return
+
+        logger.warning("Skipping path (not found or unsupported type): {}", path)
+
+    for raw in raw_paths:
+        candidate = resolve_candidate(raw, None)
+        handle_entry(candidate)
+
     return pdfs
 
 

@@ -5,7 +5,6 @@ import logging
 from dataclasses import dataclass
 from typing import Optional
 
-from datatrove.data import Document, Media
 from datatrove.pipeline.writers.disk_base import DiskWriter
 from loguru import logger
 import numpy as np
@@ -18,6 +17,7 @@ from docling.datamodel.pipeline_options import PdfPipelineOptions
 from docling.datamodel.base_models import InputFormat
 from docling.document_converter import DocumentConverter, PdfFormatOption
 from docling_code.custom_code.backend.pymupdf_backend import PyMuPdfDocumentBackend
+from docling_code.custom_code.json_doc_serializer import JsonDocSerializer
 from docling_code.custom_code.postprocessing.cells_merge import CellsMerger
 from docling_code.custom_code.postprocessing.list_marker_normalizer import ListItemMarkerProcessor
 from docling_code.custom_code.postprocessing.page_num_tagger import PageNumberRemover
@@ -101,7 +101,7 @@ class DoclingExtractor(BaseMediaExtractor):
             from pymupdf import layout as pymupdf_layout_module  # type: ignore[attr-defined]
 
             return pymupdf_layout_module
-        except ImportError as primary_exc:
+        except ImportError:
             try:
                 import pymupdf_layout as pymupdf_layout_module  # type: ignore[import-not-found]
 
@@ -116,7 +116,6 @@ class DoclingExtractor(BaseMediaExtractor):
                 "extraction_error": "Media bytes are None"
             }
 
-        from docling.datamodel.settings import settings
         from docling_core.types.io import DocumentStream
         from docling.datamodel.base_models import ConversionStatus
         from docling_core.transforms.serializer.markdown import MarkdownParams
@@ -155,6 +154,10 @@ class DoclingExtractor(BaseMediaExtractor):
             "version": "2.0",
             "conversion_status": converted.status.value,
         }
+        try:
+            metadata["json_context"] = JsonDocSerializer(document_postprocessed).serialize()
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Failed to build json_context: {}", exc)
         if converted.status not in [ConversionStatus.SUCCESS, ConversionStatus.PARTIAL_SUCCESS]:
             errors = ", ".join([e.model_dump(mode="json") for e in converted.errors])
             metadata["extraction_error"] = f"Conversion failed with status {converted.status} and errors {errors} and logger content: {logger_content}".encode("utf-8", errors="ignore").decode("utf-8", errors="ignore")
